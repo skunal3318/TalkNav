@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TalkNav</title>
+<style>
+  :root { --bg:#0f1419; --panel:#171e26; --line:#2a3440; --text:#d8e0e8; --muted:#8a97a6;
+          --accent:#ff9f1c; --ok:#3ccf7e; --bad:#ff5d5d; --user:#24476e; --robot:#1f2a35; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; gap:14px; align-items:baseline; padding:10px 18px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:17px; }
+  header span { color:var(--muted); font-size:12px; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:14px; padding:14px; height:calc(100vh - 50px); }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; min-height:0; }
+  .left { display:flex; flex-direction:column; gap:12px; min-height:0; }
+  canvas { width:100%; height:auto; border-radius:6px; background:#11171d; display:block; }
+  .chat { display:flex; flex-direction:column; min-height:0; }
+  #log { flex:1; overflow:auto; display:flex; flex-direction:column; gap:6px; padding-right:4px; }
+  .msg { max-width:88%; padding:7px 10px; border-radius:10px; white-space:pre-wrap; }
+  .user { align-self:flex-end; background:var(--user); }
+  .robot { align-self:flex-start; background:var(--robot); border:1px solid var(--line); }
+  .robot.q { border-color:var(--accent); }
+  form { display:flex; gap:6px; margin-top:10px; }
+  input { flex:1; background:#11171d; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font:inherit; }
+  button { background:#11171d; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px 12px; cursor:pointer; font:inherit; }
+  button:hover { border-color:var(--accent); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chips button { padding:4px 8px; font-size:12px; color:var(--muted); }
+  h2 { margin:0 0 6px; font-size:12px; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); }
+  #steps { display:flex; flex-wrap:wrap; gap:6px; font-size:13px; }
+  .step { padding:3px 8px; border-radius:12px; border:1px solid var(--line); color:var(--muted); }
+  .step.running { border-color:var(--accent); color:var(--accent); }
+  .step.done { border-color:#245c3d; color:var(--ok); }
+  .step.failed { border-color:#5c2424; color:var(--bad); }
+</style>
+</head>
+<body>
+<header><h1>TalkNav</h1><span id="meta">connecting…</span></header>
+<main>
+  <section class="left">
+    <div class="panel"><canvas id="map" width="1200" height="860"></canvas></div>
+    <div class="panel"><h2>Plan</h2><div id="steps"><span class="step">no plan yet</span></div></div>
+  </section>
+  <section class="panel chat">
+    <h2>Talk to the robot</h2>
+    <div id="log"></div>
+    <form id="f"><input id="t" autocomplete="off" placeholder="e.g. find the toolbox and come back to me"><button>Send</button></form>
+    <div class="chips" id="chips"></div>
+  </section>
+</main>
+<script>
+const EXAMPLES = ["go to the kitchen", "find the toolbox and then come back to me", "how many red chairs are in the meeting room?",
+  "find the red box", "is there a plant in the office?", "patrol the hall and the lobby until you see a person",
+  "go into the server room", "pick up the bottle", "stop"];
+const COLORS = {red:"#e04848", blue:"#4d8ff0", green:"#3cb862", yellow:"#f2cc30", black:"#9aa4ae", white:"#f0f0f0",
+                orange:"#ff9f1c", brown:"#a07040", gray:"#888"};
+const cv = document.getElementById("map"), ctx = cv.getContext("2d");
+let W = null, sc = 1, pad = 24;
+const X = x => pad + x*sc, Y = y => pad + (W.size.height - y)*sc;
+
+async function init(){
+  W = await (await fetch("/api/world")).json();
+  sc = Math.min((cv.width-2*pad)/W.size.width, (cv.height-2*pad)/W.size.height);
+  document.getElementById("chips").innerHTML = EXAMPLES.map(e => `<button type="button">${e}</button>`).join("");
+  document.querySelectorAll("#chips button").forEach(b => b.onclick = () => send(b.textContent));
+  tick(); setInterval(tick, 400);
+}
+
+function hatch(x0,y0,x1,y1,color){
+  ctx.save(); ctx.beginPath(); ctx.rect(X(x0),Y(y1),(x1-x0)*sc,(y1-y0)*sc); ctx.clip();
+  ctx.strokeStyle=color; ctx.lineWidth=2;
+  for (let k=-2000;k<2000;k+=14){ ctx.beginPath(); ctx.moveTo(X(x0)+k,Y(y0)); ctx.lineTo(X(x0)+k+(y1-y0)*sc,Y(y1)); ctx.stroke(); }
+  ctx.restore();
+}
+
+function draw(s){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.font="13px system-ui"; ctx.textAlign="center";
+  for (const [n,r] of Object.entries(W.rooms)) {
+    const [x0,y0,x1,y1]=r.rect;
+    ctx.fillStyle = s.robot.room===n ? "#1c2833" : "#151c23"; ctx.fillRect(X(x0),Y(y1),(x1-x0)*sc,(y1-y0)*sc);
+    if (r.restricted) hatch(x0,y0,x1,y1,"#4a2323");
+  }
+  for (const [n,k] of Object.entries(W.keepouts)) { const [x0,y0,x1,y1]=k.rect; hatch(x0,y0,x1,y1,"#5a2a2a");
+    ctx.fillStyle="#b36b6b"; ctx.fillText(n,X((x0+x1)/2),Y((y0+y1)/2)); }
+  for (const [x0,y0,x1,y1,h,kind] of W.static_boxes) {
+    ctx.fillStyle = kind==="wall" ? "#55626e" : "#4a3a2a"; ctx.fillRect(X(x0),Y(y1),Math.max(2,(x1-x0)*sc),Math.max(2,(y1-y0)*sc));
+  }
+  for (const [n,r] of Object.entries(W.rooms)) { const [x0,y0,x1,y1]=r.rect;
+    ctx.font="13px system-ui"; ctx.fillStyle="#7d8b98";
+    ctx.fillText((r.label||n.replace("_"," "))+(r.restricted?" (restricted)":""),X((x0+x1)/2),Y((y0+y1)/2)+ (n==="hall"?4:0)); }
+  // ground truth objects: faint outline (the robot does not know about them until it sees them)
+  for (const o of W.objects) { const [x,y]=o.pos;
+    ctx.strokeStyle="#3a4652"; ctx.lineWidth=1; ctx.strokeRect(X(x)-6,Y(y)-6,12,12); }
+  // semantic map: what the robot has actually seen
+  ctx.font="11px system-ui";
+  for (const o of s.objects) {
+    ctx.fillStyle = COLORS[o.color] || "#aaa"; ctx.beginPath(); ctx.arc(X(o.x),Y(o.y),7,0,7); ctx.fill();
+    ctx.strokeStyle="#0f1419"; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle="#c9d3dc"; ctx.fillText(`${o.color} ${o.category.replace("_"," ")}`, X(o.x), Y(o.y)-11);
+  }
+  for (const [n,p] of Object.entries(W.places)) { const [x,y]=p.pose;
+    ctx.strokeStyle="#3ccf7e"; ctx.lineWidth=2; ctx.strokeRect(X(x)-9,Y(y)-9,18,18);
+    ctx.fillStyle="#3ccf7e"; ctx.fillText(n, X(x), Y(y)+22); }
+  const r=s.robot;
+  if (s.trail && s.trail.length>1){ ctx.strokeStyle="#ff9f1c55"; ctx.lineWidth=2; ctx.beginPath();
+    s.trail.forEach(([x,y],i)=> i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y))); ctx.stroke(); }
+  ctx.save(); ctx.translate(X(r.x),Y(r.y)); ctx.rotate(-r.yaw);
+  ctx.fillStyle="#ff9f1c33"; ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,5*sc,-0.61,0.61); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#ff9f1c"; ctx.beginPath(); ctx.arc(0,0,0.25*sc,0,7); ctx.fill();
+  ctx.fillStyle="#0f1419"; ctx.beginPath(); ctx.moveTo(0.22*sc,0); ctx.lineTo(0,-0.1*sc); ctx.lineTo(0,0.1*sc); ctx.fill();
+  ctx.restore();
+}
+
+let lastCount = -1;
+function render(s){
+  draw(s);
+  const log=document.getElementById("log");
+  if (s.messages.length!==lastCount){
+    lastCount=s.messages.length;
+    log.innerHTML = s.messages.map(m => `<div class="msg ${m.who}${m.who==="robot"&&m.text.endsWith("?")?" q":""}">${m.text.replace(/</g,"&lt;")}</div>`).join("");
+    log.scrollTop=log.scrollHeight;
+  }
+  document.getElementById("steps").innerHTML = s.steps.length ? s.steps.map(st => {
+    const a=st.args, what=[a.color,a.category,a.target,(a.rooms||[]).join(", "),a.room&&("in "+a.room),a.seconds&&(a.seconds+"s")].filter(Boolean).join(" ");
+    return `<span class="step ${st.status}">${st.skill.replace("_"," ")}${what?": "+what.replace(/_/g," "):""}</span>`;
+  }).join("") : '<span class="step">no plan yet</span>';
+  document.getElementById("meta").textContent = `planner: ${s.planner} · robot in ${(s.robot.room||"?").replace("_"," ")} · ${s.busy?"working":"idle"} · objects mapped: ${s.objects.length}`;
+}
+
+async function tick(){ try { render(await (await fetch("/api/state")).json()); } catch(e){ document.getElementById("meta").textContent="disconnected"; } }
+async function send(text){
+  if(!text.trim()) return;
+  await fetch("/api/command",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
+  tick();
+}
+document.getElementById("f").onsubmit = e => { e.preventDefault(); const t=document.getElementById("t"); send(t.value); t.value=""; };
+init();
+</script>
+</body>
+</html>

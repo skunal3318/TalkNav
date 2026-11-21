@@ -1,0 +1,46 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  core:
+    name: Agent core (no ROS) - lint, assets, tests, benchmark gate
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pyyaml pytest matplotlib ruff numpy pillow usd-core manifold3d trimesh pycollada
+      - run: ruff check --select E,F,W --ignore E501 .
+      - name: Generated assets are up to date with layout/building.yaml
+        run: python3 tools/generate_assets.py --check
+      - name: Robot meshes build from tools/build_robot_meshes.py
+        run: python3 tools/build_robot_meshes.py
+      - run: python3 -m pytest talknav/test -q
+      - name: Rule-planner benchmark
+        working-directory: talknav
+        run: python3 -m talknav.benchmark.runner --planner rules --out /tmp/bench
+
+  ros:
+    name: ROS 2 Jazzy build
+    runs-on: ubuntu-24.04
+    container: osrf/ros:jazzy-desktop
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: src/talknav}
+      - name: Dependencies
+        shell: bash
+        run: |
+          apt-get update && apt-get install -y ros-jazzy-navigation2 ros-jazzy-ros-gz python3-pytest liburdfdom-tools
+          rosdep update
+          rosdep install --from-paths src --ignore-src -y --rosdistro jazzy
+      - name: Build and test
+        shell: bash
+        run: |
+          . /opt/ros/jazzy/setup.sh && colcon build
+          . install/setup.sh
+          xacro src/talknav/talknav_description/urdf/talknav_robot.urdf.xacro > /tmp/talknav.urdf
+          check_urdf /tmp/talknav.urdf
+          gz sdf -k src/talknav/talknav_gazebo/worlds/building.sdf
+          colcon test --packages-select talknav --event-handlers console_direct+
+          colcon test-result --verbose

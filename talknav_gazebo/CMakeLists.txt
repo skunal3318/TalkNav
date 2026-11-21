@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.8)
+project(talknav_gazebo)
+find_package(ament_cmake REQUIRED)
+# models/ holds the converted NVIDIA SimReady models (tools/simready/fetch_simready.py, git-ignored)
+install(DIRECTORY launch worlds models DESTINATION share/${PROJECT_NAME})
+ament_package()

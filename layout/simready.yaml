@@ -1,0 +1,47 @@
+# NVIDIA SimReady assets for the realistic world (talknav_gazebo/worlds/building_simready.sdf).
+#
+#   python3 tools/simready/fetch_simready.py --search "tool box"   # browse the catalog
+#   python3 tools/simready/fetch_simready.py                         # resolve, download, convert, write world
+#
+# layout/building.yaml stays the single source of truth: every asset is scaled into the object's or
+# furniture's box from the layout, so the Nav2 map, keepout mask, agent world model and benchmark
+# do not change. Each entry below resolves to ONE asset folder of the dataset; the choice and the
+# dataset commit are recorded in layout/simready.lock.yaml (commit it, so everyone gets the same world).
+# To pin a specific asset, add `asset: <folder name>` to the entry.
+#
+# search: list of token groups; an asset matches a group when every token appears in its folder name.
+#         Groups are tried in order, so put the most specific first.
+# prefer: tokens that make an asset rank higher among matches
+# avoid:  tokens that disqualify an asset
+# mode:   fit (uniform scale into the box, default) | tile (repeat along the long axis) | stretch | metric
+# tint:   recolour to the layout colour (the colour the agent reports, e.g. "the red box")
+# yaw:    extra rotation in degrees if the asset faces the wrong way
+
+dataset: nvidia/simready-assets
+revision: main
+license: CC-BY-4.0
+attribution: "NVIDIA SimReady Assets, https://huggingface.co/datasets/nvidia/simready-assets, licensed CC BY 4.0"
+
+objects:
+  box:               {search: [[cardboard, box], [carton], [box]], avoid: [lid, open, toolbox, pallet], tint: true}
+  crate:             {search: [[crate], [tote], [bin, plastic]], avoid: [pallet], tint: true}
+  toolbox:           {search: [[toolbox], [tool, box], [tool, chest], [tool, case]], tint: true}
+  laptop:            {search: [[laptop], [notebook, computer]]}
+  chair:             {search: [[office, chair], [chair]], avoid: [arm, stool, bench, high], tint: true}
+  plant:             {search: [[plant, pot], [potted], [plant], [houseplant]]}
+  bottle:            {search: [[water, bottle], [bottle]], avoid: [spray, wine, beer], tint: true}
+  cup:               {search: [[mug], [coffee, cup], [cup]], avoid: [measuring, paper], tint: true}
+  fridge:            {search: [[refrigerator], [fridge]], avoid: [mini]}
+  backpack:          {search: [[backpack], [rucksack], [bag]], avoid: [trash, garbage, sand, cement], tint: true}
+  fire_extinguisher: {search: [[fire, extinguisher], [extinguisher]]}
+  person:            {search: [[person], [human], [mannequin], [character]],
+                      fallback: "https://fuel.gazebosim.org/1.0/OpenRobotics/models/Casual female"}
+  server_rack:       {search: [[server, rack], [rack, cabinet], [network, rack]], mode: tile}
+
+furniture:
+  desk:    {search: [[office, desk], [desk], [table, office]], prefer: [office]}
+  counter: {search: [[kitchen, cabinet], [base, cabinet], [counter], [cabinet]], prefer: [kitchen], mode: tile}
+  bench:   {search: [[workbench], [work, bench], [work, table]], mode: tile}
+  shelf:   {search: [[shelf], [shelving], [bookcase], [storage, rack]], avoid: [wall, pallet], mode: tile}
+  table:   {search: [[conference, table], [meeting, table], [dining, table], [table]], avoid: [side, coffee, end],
+            mode: stretch}

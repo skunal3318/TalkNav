@@ -1,0 +1,14 @@
+build/
+install/
+log/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+results/
+*.egg-info/
+*.pt
+# NVIDIA SimReady conversions (rebuild with tools/simready/fetch_simready.py)
+talknav_gazebo/models/sr_*/
+talknav_gazebo/models/ATTRIBUTION.md
+talknav_gazebo/worlds/building_simready.sdf

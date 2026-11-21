@@ -1,0 +1,6 @@
+# A natural-language command for the robot.
+string text
+---
+string outcome      # execute | clarify | refuse | stopped | error
+string reply        # what the robot says back
+string plan_json    # the validated plan

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TalkNav starts ~20 ROS processes. Cyclone DDS's default participant index
+     limit is too low for that ("Failed to find a free participant index").
+     fleetops.launch.py points CYCLONEDDS_URI here unless you set your own. -->
+<CycloneDDS xmlns="https://cdds.io/config">
+  <Domain id="any">
+    <Discovery>
+      <ParticipantIndex>auto</ParticipantIndex>
+      <MaxAutoParticipantIndex>250</MaxAutoParticipantIndex>
+    </Discovery>
+  </Domain>
+</CycloneDDS>

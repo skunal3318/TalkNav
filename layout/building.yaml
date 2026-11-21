@@ -1,0 +1,104 @@
+# TalkNav building -- the SINGLE source of truth.
+#
+# tools/generate_assets.py turns this file into:
+#   talknav_gazebo/worlds/building.sdf            Gazebo Harmonic world (walls, furniture, objects)
+#   talknav_navigation/maps/building.{pgm,yaml}   Nav2 occupancy map (static obstacles)
+#   talknav_navigation/maps/keepout.{pgm,yaml}    Nav2 keepout-filter mask (restricted rooms, stairs)
+#   talknav/config/world.yaml                     world model for the agent (rooms, places, vocabulary)
+#
+# Metres, map frame, origin = south-west corner.
+#
+#   y=14 +----------+-----------+--------------+
+#        | storage  | meeting   |  lobby  STAIRS|
+#   y=8  +--door----+--door-----+---(open)-----+
+#        |                hall                 |
+#   y=6  +--door--+--door--+--door--+--door----+
+#        | office | kitchen|  lab   | SERVER   |
+#   y=0  +--------+--------+--------+----------+
+#        x=0      6        11       16         20
+
+name: talknav_building
+size: {width: 20.0, height: 14.0}
+wall_thickness: 0.15
+wall_height: 2.2
+
+# Axis-aligned interior walls; `doors` are [start, end] gaps along the wall (>= 1.6 m wide,
+# lesson from FleetOps: narrower openings make Nav2 abort near door frames).
+walls:
+  - {from: [0, 6], to: [20, 6], doors: [[2.2, 3.8], [7.7, 9.3], [12.7, 14.3], [17.2, 18.8]]}
+  - {from: [0, 8], to: [20, 8], doors: [[4.2, 5.8], [9.2, 10.8], [14.0, 19.4]]}
+  - {from: [6, 0], to: [6, 6]}
+  - {from: [11, 0], to: [11, 6]}
+  - {from: [16, 0], to: [16, 6]}
+  - {from: [7, 8], to: [7, 14]}
+  - {from: [13, 8], to: [13, 14]}
+
+# Static furniture: [x_min, y_min, x_max, y_max, height, kind]
+furniture:
+  - [1.0, 2.5, 3.4, 3.3, 0.75, desk]
+  - [6.2, 0.2, 9.6, 0.8, 0.9, counter]
+  - [12.0, 0.2, 15.6, 1.0, 0.9, bench]
+  - [0.3, 13.3, 6.6, 13.8, 1.8, shelf]
+  - [8.8, 11.4, 11.2, 12.6, 0.75, table]
+  - [13.3, 10.4, 14.8, 10.9, 1.0, desk]
+
+rooms:
+  office:       {rect: [0, 0, 6, 6],    view: [3.0, 4.6],  aliases: [office, my office, workspace, study]}
+  kitchen:      {rect: [6, 0, 11, 6],   view: [8.5, 3.2],  aliases: [kitchen, kitchenette, break room, pantry]}
+  lab:          {rect: [11, 0, 16, 6],  view: [13.5, 3.2], aliases: [lab, laboratory, workshop]}
+  server_room:  {rect: [16, 0, 20, 6],  view: [18.0, 3.0], aliases: [server room, data room, it room, server closet], restricted: true}
+  hall:         {rect: [0, 6, 20, 8],   view: [10.0, 7.0], label: hallway, aliases: [hall, hallway, corridor, passage],
+                 patrol: [[1.5, 7.0], [10.0, 7.0], [18.5, 7.0]]}
+  storage:      {rect: [0, 8, 7, 14],   view: [3.5, 11.2], label: storage room, aliases: [storage, storage room, store room, stockroom, warehouse]}
+  meeting_room: {rect: [7, 8, 13, 14],  view: [10.0, 9.6], aliases: [meeting room, conference room, boardroom, meeting area]}
+  lobby:        {rect: [13, 8, 20, 14], view: [15.8, 12.0], aliases: [lobby, entrance, foyer, entrance hall]}
+
+# Areas the robot must never enter (enforced by the validator AND by Nav2's keepout filter)
+keepouts:
+  stairs: {rect: [18.2, 12.0, 20.0, 14.0], aliases: [stairs, stairwell, staircase, steps]}
+
+# Named places (x, y, yaw)
+places:
+  dock:      {pose: [16.0, 13.2, -1.5708], aliases: [dock, docking station, charger, charging station, base, home]}
+  reception: {pose: [14.0, 9.6, 1.5708],  aliases: [reception, front desk, operator, me, here]}
+
+spawn: dock
+
+# Objects the robot can perceive. size = [sx, sy, sz]; z = height of the object's base.
+objects:
+  - {id: red_box_a,     category: box,              color: red,    pos: [1.5, 11.0],  z: 0.0,  size: [0.45, 0.45, 0.45]}
+  - {id: blue_box,      category: box,              color: blue,   pos: [5.3, 11.6],  z: 0.0,  size: [0.45, 0.45, 0.45]}
+  - {id: green_crate,   category: crate,            color: green,  pos: [3.2, 9.1],   z: 0.0,  size: [0.6, 0.4, 0.4]}
+  - {id: red_box_b,     category: box,              color: red,    pos: [14.6, 4.3],  z: 0.0,  size: [0.45, 0.45, 0.45]}
+  - {id: toolbox,       category: toolbox,          color: yellow, pos: [12.4, 2.2],  z: 0.0,  size: [0.5, 0.25, 0.25]}
+  - {id: laptop,        category: laptop,           color: black,  pos: [2.2, 2.9],   z: 0.75, size: [0.35, 0.25, 0.03]}
+  - {id: office_chair,  category: chair,            color: blue,   pos: [2.2, 1.8],   z: 0.0,  size: [0.5, 0.5, 0.9]}
+  - {id: office_plant,  category: plant,            color: green,  pos: [0.6, 5.3],   z: 0.0,  size: [0.4, 0.4, 0.8]}
+  - {id: bottle,        category: bottle,           color: green,  pos: [7.0, 0.5],   z: 0.9,  size: [0.08, 0.08, 0.25]}
+  - {id: mug,           category: cup,              color: red,    pos: [9.0, 0.5],   z: 0.9,  size: [0.1, 0.1, 0.1]}
+  - {id: fridge,        category: fridge,           color: white,  pos: [10.4, 0.6],  z: 0.0,  size: [0.7, 0.7, 1.8]}
+  - {id: chair_left,    category: chair,            color: red,    pos: [9.3, 10.7],  z: 0.0,  size: [0.5, 0.5, 0.9]}
+  - {id: chair_right,   category: chair,            color: red,    pos: [10.7, 10.7], z: 0.0,  size: [0.5, 0.5, 0.9]}
+  - {id: backpack,      category: backpack,         color: blue,   pos: [17.5, 9.4],  z: 0.0,  size: [0.35, 0.25, 0.45]}
+  - {id: extinguisher,  category: fire_extinguisher, color: red,   pos: [19.6, 6.4],  z: 0.0,  size: [0.2, 0.2, 0.6]}
+  - {id: visitor,       category: person,           color: orange, pos: [16.8, 10.5], z: 0.0,  size: [0.5, 0.5, 1.7]}
+  - {id: lobby_plant,   category: plant,            color: green,  pos: [13.6, 13.4], z: 0.0,  size: [0.4, 0.4, 0.8]}
+  - {id: server_rack_a, category: server_rack,      color: black,  pos: [16.9, 2.75], z: 0.0,  size: [0.6, 3.5, 2.0]}
+  - {id: server_rack_b, category: server_rack,      color: black,  pos: [19.1, 2.75], z: 0.0,  size: [0.6, 3.5, 2.0]}
+
+# Words people use for each category (the detector reports the category name)
+vocabulary:
+  box: [box, boxes, package, packages, parcel, parcels, carton, cartons]
+  crate: [crate, crates]
+  toolbox: [toolbox, toolboxes, tool box, tool kit, toolkit]
+  laptop: [laptop, laptops, computer, notebook computer]
+  chair: [chair, chairs, seat, seats]
+  plant: [plant, plants, pot plant, flower pot, houseplant]
+  bottle: [bottle, bottles, water bottle]
+  cup: [cup, cups, mug, mugs, coffee cup]
+  fridge: [fridge, refrigerator]
+  backpack: [backpack, backpacks, bag, bags, rucksack]
+  fire_extinguisher: [fire extinguisher, extinguisher, extinguishers]
+  person: [person, people, visitor, visitors, someone, somebody, human, anyone]
+  server_rack: [server rack, server racks, rack, racks, server, servers]
+colors: [red, blue, green, yellow, black, white, orange, brown, gray]
