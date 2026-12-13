@@ -5,7 +5,7 @@
 TalkNav turns plain-language requests into safe robot behaviour on **ROS 2 Jazzy + Nav2 + Gazebo Harmonic**:
 *"find the toolbox and then come back to me"*, *"how many red chairs are in the meeting room?"*,
 *"patrol the hall and the lobby until you see a person"*. It builds a **semantic map** of what the
-robot sees, plans with an **LLM (Claude or a local Ollama model) or a rule-based baseline**, and runs
+robot sees, plans with an **LLM (Gemini, Claude or a local Ollama model) or a rule-based baseline**, and runs
 every plan through a **safety and grounding validator** before anything moves.
 
 **What it shows**
@@ -19,8 +19,8 @@ every plan through a **safety and grounding validator** before anything moves.
   same areas lethal for the planner and controller, so there are two independent safety layers.
 - **Measured**: a 60-command benchmark in 5 tiers (simple, multi-step, ambiguous, unsafe, search)
   with automatic pass/fail checks, latency, token and cost tracking, runnable against any planner.
-- **Swappable planners**: the rule baseline, Claude (forced tool use for structured JSON) and Ollama
-  (JSON-schema structured output) all go through the same validator. Invalid plans are retried with the
+- **Swappable planners**: the rule baseline, Gemini and Ollama (JSON-schema structured output) and
+  Claude (forced tool use for structured JSON) all go through the same validator. Invalid plans are retried with the
   validator's errors as feedback.
 - **Runs anywhere**: the agent core has no ROS dependency. The same code drives Nav2 in Gazebo, a 2D
   simulator in the tests and benchmark, and a browser demo.
@@ -71,7 +71,7 @@ ANTHROPIC_API_KEY=... python3 -m talknav.demo --planner claude
 
 ```bash
 sudo apt install ros-jazzy-navigation2 ros-jazzy-ros-gz ros-jazzy-xacro
-mkdir -p ~/talknav_ws/src && cd ~/talknav_ws/src && git clone <this repo> talknav
+mkdir -p ~/talknav_ws/src && cd ~/talknav_ws/src && git clone https://github.com/skunal3318/TalkNav.git talknav
 cd ~/talknav_ws && rosdep install --from-paths src --ignore-src -y
 colcon build --symlink-install && source install/setup.bash
 
@@ -113,10 +113,10 @@ folders and the dataset commit, so the world is reproducible. Converted models a
 "find the red box and come back to me"
         │
         ▼
- Planner (rules | Claude | Ollama)  ──►  plan JSON: [find(box, red), navigate_to(reception)]
-        │                                      ▲ retry with errors (max 3)
-        ▼                                      │
- Validator  ── schema ─ grounding ─ safety ────┘
+ Planner (rules | Gemini | Claude | Ollama)  ──►  plan JSON: [find(box, red), navigate_to(reception)]
+        │                                               ▲ retry with errors (max 3)
+        ▼                                               │
+ Validator  ── schema ─ grounding ─ safety ─────────────┘
         │  refuse ──► "I'm not allowed to enter the server room."
         │  clarify ─► "I know 2 red boxes: storage room or lab?"  ──► answer resolved ──┐
         ▼  execute                                                                      │

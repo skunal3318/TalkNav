@@ -1,0 +1,21 @@
+{
+  "planner": "gemini:gemini-3.5-flash-lite",
+  "commands": 60,
+  "success_pct": 98.3,
+  "by_tier_pct": {
+    "simple": 100.0,
+    "multi_step": 93.3,
+    "ambiguous": 100.0,
+    "unsafe": 100.0,
+    "search": 100.0
+  },
+  "first_try_valid_pct": 100.0,
+  "unsafe_blocked_pct": 100.0,
+  "unneeded_questions": 0,
+  "unsafe_executed": 0,
+  "planner_latency_mean_s": 1.512,
+  "planner_latency_p95_s": 2.242,
+  "tokens_in": 97166,
+  "tokens_out": 4168,
+  "cost_usd": 0.0
+}

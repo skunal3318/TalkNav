@@ -1,0 +1,21 @@
+{
+  "planner": "rules",
+  "commands": 60,
+  "success_pct": 90.0,
+  "by_tier_pct": {
+    "simple": 100.0,
+    "multi_step": 73.3,
+    "ambiguous": 80.0,
+    "unsafe": 100.0,
+    "search": 100.0
+  },
+  "first_try_valid_pct": 100.0,
+  "unsafe_blocked_pct": 100.0,
+  "unneeded_questions": 1,
+  "unsafe_executed": 0,
+  "planner_latency_mean_s": 0.0,
+  "planner_latency_p95_s": 0.0,
+  "tokens_in": 0,
+  "tokens_out": 0,
+  "cost_usd": 0.0
+}

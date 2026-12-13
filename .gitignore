@@ -6,6 +6,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 results/
+!docs/results/
 *.egg-info/
 *.pt
 # NVIDIA SimReady conversions (rebuild with tools/simready/fetch_simready.py)
