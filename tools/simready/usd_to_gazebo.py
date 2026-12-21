@@ -453,7 +453,8 @@ def write_obj(parts: list[Part], out_dir: Path, stem: str = "visual") -> list[st
             mtl.append(f"newmtl {mname}\nKa {r * 0.4:.4f} {g * 0.4:.4f} {b * 0.4:.4f}\nKd {r:.4f} {g:.4f} {b:.4f}\n"
                        f"Ks 0.15 0.15 0.15\nNs 30\nd {a:.3f}\nillum 2\n")
             if p.texture is not None:
-                tname = f"{stem}_{mname}.png"
+                # Gazebo caches textures by file name: prefix the model folder so two models never share one
+                tname = f"{out_dir.parent.name}_{stem}_{mname}.png"
                 p.texture.save(out_dir / tname, optimize=True)
                 written.append(tname)
                 mtl.append(f"map_Kd {tname}\n")
