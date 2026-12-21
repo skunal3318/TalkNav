@@ -107,8 +107,6 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Repository
 
-<img src="docs/media/robot_preview.png" width="300" align="right" alt="TalkNav robot model">
-
 | Path | Contents |
 |---|---|
 | `talknav` | agent core, planners, validator, ROS nodes, web UI, benchmark, tests |
@@ -122,7 +120,7 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 `layout/building.yaml` is the only hand-edited description of the building. The Gazebo world, the Nav2
 map, the keepout mask and the agent's world model are generated from it.
 
-<br clear="right">
+<p align="center"><img src="docs/media/robot_preview.png" width="420" alt="TalkNav robot model"></p>
 
 ## Tests
 
