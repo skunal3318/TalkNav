@@ -1,8 +1,8 @@
 """sim_detector: simulated object detector for Gazebo runs (no GPU, no model download).
 
 Uses the same camera model as the benchmark (talknav/core/perception.py):
-  * what is visible is decided from the robot's TRUE pose (odometry from Gazebo's
-    DiffDrive plugin, anchored at the spawn pose);
+  * what is visible is decided from the robot's TRUE pose (/talknav/ground_truth,
+    Gazebo's OdometryPublisher). Wheel odometry is not used here: it drifts in turns;
   * detections are placed in the map with the robot's ESTIMATED pose (/amcl_pose),
     so localisation error reaches the semantic map exactly as with a real detector.
 Publishes talknav_interfaces/DetectionArray on /talknav/detections at 2 Hz.
@@ -38,22 +38,16 @@ class SimDetector(Node):
         self.declare_parameter("seed", 0)
         self.world = WorldModel.from_yaml(self.get_parameter("world_file").value)
         self.rng = random.Random(int(self.get_parameter("seed").value))
-        s = self.world.spawn
-        self.spawn = (s.x, s.y, s.yaw)
         self.true_pose = None
         self.est_pose = None
         self.pub = self.create_publisher(DetectionArray, "/talknav/detections", 10)
-        self.create_subscription(Odometry, "/odom", self._on_odom, 20)
+        self.create_subscription(Odometry, "/talknav/ground_truth", self._on_truth, 20)
         self.create_subscription(PoseWithCovarianceStamped, "/amcl_pose", self._on_amcl, 10)
         self.create_timer(1.0 / float(self.get_parameter("rate").value), self._tick)
 
-    def _on_odom(self, msg: Odometry):
-        # DiffDrive odometry starts at (0, 0, 0) on the spawn pose: compose to get the map pose
+    def _on_truth(self, msg: Odometry):
         p = msg.pose.pose
-        ox, oy, oyaw = p.position.x, p.position.y, yaw_of(p.orientation)
-        sx, sy, syaw = self.spawn
-        self.true_pose = (sx + math.cos(syaw) * ox - math.sin(syaw) * oy,
-                          sy + math.sin(syaw) * ox + math.cos(syaw) * oy, syaw + oyaw)
+        self.true_pose = (p.position.x, p.position.y, yaw_of(p.orientation))
 
     def _on_amcl(self, msg):
         p = msg.pose.pose

@@ -6,6 +6,7 @@
 Bridges /model/talknav/* to plain ROS topics:
   /cmd_vel /odom /tf /scan /imu /joint_states
   /camera/image /camera/depth_image /camera/camera_info
+  /talknav/ground_truth (true pose, used by sim_detector only)
 """
 import os
 
@@ -62,6 +63,7 @@ def launch_setup(context, *args, **kwargs):
                  "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock",
                  f"{m}/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist",
                  f"{m}/odometry@nav_msgs/msg/Odometry[gz.msgs.Odometry",
+                 f"{m}/ground_truth@nav_msgs/msg/Odometry[gz.msgs.Odometry",
                  f"{m}/tf@tf2_msgs/msg/TFMessage[gz.msgs.Pose_V",
                  f"{m}/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan",
                  f"{m}/imu@sensor_msgs/msg/Imu[gz.msgs.IMU",
@@ -71,6 +73,7 @@ def launch_setup(context, *args, **kwargs):
                  f"{m}/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
              ],
              remappings=[(f"{m}/cmd_vel", "/cmd_vel"), (f"{m}/odometry", "/odom"), (f"{m}/tf", "/tf"),
+                         (f"{m}/ground_truth", "/talknav/ground_truth"),
                          (f"{m}/scan", "/scan"), (f"{m}/imu", "/imu"), (f"{m}/joint_states", "/joint_states"),
                          (f"{m}/camera/image", "/camera/image"),
                          (f"{m}/camera/depth_image", "/camera/depth_image"),
