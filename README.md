@@ -125,7 +125,7 @@ map, the keepout mask and the agent's world model are generated from it.
 ## Tests
 
 ```bash
-cd talknav && python3 -m pytest test -q      # 34 tests, no ROS needed
+cd talknav && python3 -m pytest test -q      # 42 tests, no ROS needed
 python3 tools/generate_assets.py --check     # generated assets match the layout
 ```
 

@@ -168,6 +168,14 @@ class WorldModel:
                 return n
         return None
 
+    def near_forbidden(self, x: float, y: float, margin: float = ROBOT_RADIUS) -> bool:
+        """True if a robot centred at (x, y) would have any part of its body in a no-go area."""
+        for r in list(self.keepouts.values()) + [r for r in self.rooms.values() if r.restricted]:
+            x0, y0, x1, y1 = r.rect
+            if math.hypot(max(x0 - x, 0.0, x - x1), max(y0 - y, 0.0, y - y1)) < margin:
+                return True
+        return False
+
     def target_for(self, kind: str, name: str) -> Target:
         if kind == "room":
             r = self.rooms[name]
@@ -208,10 +216,13 @@ class WorldModel:
                         if 0 <= ii < self.nx and 0 <= jj < self.ny:
                             blocked[jj * self.nx + ii] = 1
         self.blocked = blocked
+        # No-go areas are grown by the robot radius, so the body stays out and not just the centre.
+        # The half-cell diagonal makes that hold for every point of a free cell.
+        margin = ROBOT_RADIUS + GRID_RES * math.sqrt(0.5)
         forbid = bytearray(self.nx * self.ny)
         for j in range(self.ny):
             for i in range(self.nx):
-                if self.forbidden_at((i + 0.5) * GRID_RES, (j + 0.5) * GRID_RES):
+                if self.near_forbidden((i + 0.5) * GRID_RES, (j + 0.5) * GRID_RES, margin):
                     forbid[j * self.nx + i] = 1
         self.forbid = forbid
 

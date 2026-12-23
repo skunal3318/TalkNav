@@ -68,8 +68,8 @@ class SimBackend:
         return self.x, self.y, self.yaw
 
     def navigate(self, x, y, yaw=None):
-        if self.world.forbidden_at(x, y):
-            self._status = FAILED   # like Nav2 with a keepout filter: goal in a no-go zone
+        if self.world.near_forbidden(x, y):
+            self._status = FAILED   # like Nav2 with a keepout filter: goal in or against a no-go zone
             return
         path = self.world.plan_path((self.x, self.y), (x, y))
         if path is None or self.rng.random() < self.nav_fail_prob:

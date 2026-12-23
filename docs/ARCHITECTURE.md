@@ -61,6 +61,9 @@ Every planner returns:
    `layout/building.yaml` into `maps/keepout.pgm`, are lethal in both costmaps. The 2D simulator
    enforces the same rule, so a goal inside a no-go area fails even if a bug let it through.
 
+Both layers grow the no-go areas by the robot radius (0.22 m). They check the robot's centre, so
+without the margin the body could reach into a restricted doorway or over the edge of the stairs.
+
 ## Perception model
 
 `core/perception.py` is shared by the benchmark simulator and the Gazebo `sim_detector` node:

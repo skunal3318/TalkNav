@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import math
 import sys
 from pathlib import Path
 
@@ -17,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LAYOUT = ROOT / "layout" / "building.yaml"
 RES = 0.05
 PAD = 1.0
+KEEPOUT_MARGIN = 0.22   # m, robot radius (ROBOT_RADIUS in talknav/core/world.py): the mask is grown by it
 
 OUT = {
     "world": ROOT / "talknav_gazebo" / "worlds" / "building.sdf",
@@ -279,6 +281,9 @@ def main() -> int:
     floor_objects = [object_box(o) for o in layout["objects"] if o["z"] < 0.3]
     keepout = [r["rect"] for r in layout["rooms"].values() if r.get("restricted")]
     keepout += [k["rect"] for k in layout["keepouts"].values()]
+    # Nav2 does not inflate a keepout mask, so grow it here or the robot's body can overlap the area
+    m = math.ceil(KEEPOUT_MARGIN / RES) * RES   # whole pixels, rounded up
+    keepout = [(x0 - m, y0 - m, x1 + m, y1 + m) for x0, y0, x1, y1 in keepout]
     outputs = {
         OUT["world"]: make_world(layout).encode(),
         OUT["map_pgm"]: make_pgm(layout, static + floor_objects, 0, 254, 205),
